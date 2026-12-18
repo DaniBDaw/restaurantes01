@@ -2,3 +2,8 @@
 
 [build]
   publish = "dist/restaurantes01/browser"
+
+[[redirects]]
+  from = "/detalle/*"
+  to = "/index.html"
+  status = 200

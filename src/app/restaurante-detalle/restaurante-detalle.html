@@ -1,0 +1,114 @@
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a routerLink="/">Restaurantes</a></li>
+    <li class="breadcrumb-item active" aria-current="page">
+      {{ restaurante()?.documentName ?? 'Detalle' }}
+    </li>
+  </ol>
+</nav>
+
+@if (cargando()) {
+  <div class="d-flex align-items-center gap-2 py-5 justify-content-center">
+    <div class="spinner-border text-danger" role="status"></div>
+    <span>Cargando restaurante…</span>
+  </div>
+} @else if (error()) {
+  <div class="alert alert-warning">
+    {{ error() }}
+    <a routerLink="/" class="alert-link ms-1">Volver al inicio</a>
+  </div>
+} @else if (restaurante(); as r) {
+  <div class="card shadow-sm border-0 overflow-hidden">
+    <div class="cabecera p-4 text-white">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge text-bg-light">{{ dato(r.restorationType) }}</span>
+        @if (estrellas() > 0) {
+          <span class="badge text-bg-warning">
+            {{ '★'.repeat(estrellas()) }} Michelin
+          </span>
+        }
+        @if (solesRepsol() > 0) {
+          <span class="badge text-bg-warning">
+            {{ '☀'.repeat(solesRepsol()) }} Repsol
+          </span>
+        }
+      </div>
+      <h1 class="h2 mb-1">{{ r.documentName }}</h1>
+      <p class="mb-0 opacity-75">{{ dato(r.municipality) }} · {{ dato(r.territory) }}</p>
+    </div>
+
+    <div class="card-body p-4">
+      <div class="row g-4">
+        <div class="col-12 col-lg-7">
+          <h2 class="h5">Descripción</h2>
+          <p>{{ dato(r.documentDescription) }}</p>
+
+          <dl class="row mb-4">
+            <dt class="col-sm-4">Municipio</dt>
+            <dd class="col-sm-8">{{ dato(r.municipality) }}</dd>
+
+            <dt class="col-sm-4">Dirección</dt>
+            <dd class="col-sm-8">
+              {{ dato(r.address) }}
+              @if (r.postalCode?.trim()) {
+                <span class="text-body-secondary">({{ r.postalCode }})</span>
+              }
+            </dd>
+
+            <dt class="col-sm-4">Teléfono</dt>
+            <dd class="col-sm-8">
+              @if (r.phone?.trim()) {
+                <a [href]="'tel:' + r.phone!.replaceAll(' ', '')">{{ r.phone }}</a>
+              } @else {
+                Sin teléfono
+              }
+            </dd>
+
+            <dt class="col-sm-4">Correo</dt>
+            <dd class="col-sm-8">
+              @if (r.tourismEmail?.trim()) {
+                <a [href]="'mailto:' + r.tourismEmail">{{ r.tourismEmail }}</a>
+              } @else {
+                —
+              }
+            </dd>
+
+            <dt class="col-sm-4">Capacidad</dt>
+            <dd class="col-sm-8">
+              {{ r.capacity?.trim() ? r.capacity + ' personas' : '—' }}
+            </dd>
+          </dl>
+
+          <div class="d-flex flex-wrap gap-2">
+            @if (web()) {
+              <button type="button" class="btn btn-danger" (click)="abrirWeb()">🌐 Visitar la web</button>
+            }
+            @if (coordenadas()) {
+              <button type="button" class="btn btn-outline-danger" (click)="abrirMapa()">
+                📍 Ver en Google Maps
+              </button>
+            }
+            <a routerLink="/" class="btn btn-outline-secondary">Volver a la lista</a>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+          @if (mapaIntegrado(); as mapa) {
+            <div class="ratio ratio-4x3 rounded overflow-hidden border">
+              <iframe
+                [src]="mapa"
+                [title]="'Mapa de ' + r.documentName"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+              ></iframe>
+            </div>
+          } @else {
+            <div class="border rounded p-4 text-center text-body-secondary h-100 d-flex align-items-center justify-content-center">
+              No hay coordenadas para mostrar el mapa.
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

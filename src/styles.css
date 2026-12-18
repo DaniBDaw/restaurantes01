@@ -1,1 +1,4 @@
-/* You can add global styles to this file, and also import other style files */
+/* Estilos globales (Bootstrap 5.3 se carga desde angular.json) */
+body {
+  background-color: #f6f3f1;
+}

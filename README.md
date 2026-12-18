@@ -1,59 +1,28 @@
-# Restaurantes01
+# restaurantes01 · Restaurantes de Euskadi
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.8.
+Aplicación Angular (v22, zoneless, componentes standalone) con los restaurantes, asadores,
+sidrerías, bodegas y bares de pintxos de Open Data Euskadi.
 
-## Development server
-
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Cómo arrancar el proyecto
 
 ```bash
-ng generate component component-name
+npm install                 # instala dependencias (node_modules no va en el zip)
+
+# Terminal 1: la API con json-server (http://localhost:3000/locations)
+npm run api                 # = npx json-server public/restaurantes.json
+
+# Terminal 2: la aplicación (http://localhost:4200)
+npx ng serve
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Si tenéis el `restaurantes.json` del profesor, sustituid `public/restaurantes.json` por él,
+manteniendo el formato `{ "locations": [...] }`.
 
-```bash
-ng generate --help
-```
+## API en Netlify
 
-## Building
+Netlify ejecuta la API bajo demanda. La aplicación usa las rutas de lectura `/locations` y
+`/locations/:id` del mismo sitio; no hace falta arrancar `npm run api` en Netlify. Para probar
+la aplicación y las funciones juntas en local, ejecutad `netlify dev --port 8889`.
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+La documentación completa del reto (pasos, respuestas y resumen para el examen) está en
+[DOCUMENTACION.md](DOCUMENTACION.md).
