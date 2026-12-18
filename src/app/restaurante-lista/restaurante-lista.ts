@@ -128,7 +128,7 @@ export class RestauranteLista implements OnInit {
       },
       error: (e) => {
         console.error(e);
-        this.error.set('No se han podido cargar los restaurantes. ¿Está arrancado json-server?');
+        this.error.set('No se han podido cargar los restaurantes. Inténtalo de nuevo.');
         this.cargando.set(false);
       },
     });

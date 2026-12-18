@@ -89,7 +89,8 @@
               "buildTarget": "restaurantes01:build:production"
             },
             "development": {
-              "buildTarget": "restaurantes01:build:development"
+              "buildTarget": "restaurantes01:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

@@ -61,9 +61,7 @@ export class RestauranteDetalle {
         },
         error: () => {
           this.restaurante.set(null);
-          this.error.set(
-            'No se ha encontrado el restaurante. Si se ha reiniciado json-server, los id han cambiado: vuelve al inicio.',
-          );
+          this.error.set('No se ha podido cargar el restaurante. Vuelve al inicio e inténtalo de nuevo.');
           this.cargando.set(false);
         },
       });

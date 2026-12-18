@@ -8,15 +8,15 @@ import { Restaurante } from './restaurante';
 })
 export class Restaurantes {
   private http = inject(HttpClient);
-  private url = 'http://localhost:3000/locations';
+  private readonly url = '/locations';
 
   /** Todos los restaurantes. */
   todos(): Observable<Restaurante[]> {
     return this.http.get<Restaurante[]>(this.url);
   }
 
-  /** Un solo restaurante, por su id (generado por json-server). */
+
   uno(id: string): Observable<Restaurante> {
-    return this.http.get<Restaurante>(`${this.url}/${id}`);
+    return this.http.get<Restaurante>(`${this.url}/${encodeURIComponent(id)}`);
   }
 }

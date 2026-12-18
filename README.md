@@ -15,7 +15,14 @@ npm run api                 # = npx json-server public/restaurantes.json
 npx ng serve
 ```
 
-Si tenéis el `restaurantes.json` del profesor, sustituid `public/restaurantes.json` por él.
+Si tenéis el `restaurantes.json` del profesor, sustituid `public/restaurantes.json` por él,
+manteniendo el formato `{ "locations": [...] }`.
+
+## API en Netlify
+
+Netlify ejecuta la API bajo demanda. La aplicación usa las rutas de lectura `/locations` y
+`/locations/:id` del mismo sitio; no hace falta arrancar `npm run api` en Netlify. Para probar
+la aplicación y las funciones juntas en local, ejecutad `netlify dev --port 8889`.
 
 La documentación completa del reto (pasos, respuestas y resumen para el examen) está en
 [DOCUMENTACION.md](DOCUMENTACION.md).
