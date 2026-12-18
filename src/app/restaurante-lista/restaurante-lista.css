@@ -1,0 +1,15 @@
+/* Paginación de ngx-pagination con los colores de la aplicación */
+:host ::ng-deep .ngx-pagination {
+  margin: 1rem 0;
+  padding: 0;
+}
+
+:host ::ng-deep .ngx-pagination .current {
+  background: var(--bs-danger);
+  border-radius: 0.375rem;
+}
+
+:host ::ng-deep .ngx-pagination a,
+:host ::ng-deep .ngx-pagination button {
+  border-radius: 0.375rem;
+}
