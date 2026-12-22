@@ -1,3 +1,4 @@
+// Desarrollo (ng serve): json-server
 export const environment = {
-  apiUrl: 'http://localhost:3000'
+  apiUrl: 'http://localhost:3000',
 };

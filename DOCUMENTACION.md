@@ -10,6 +10,7 @@ Desarrollo de interfaces · 2.º DAM
 4. [Aportaciones personales](#aportaciones-personales)
 5. [Comprobaciones](#comprobaciones)
 6. [Resumen para el examen](#resumen-para-el-examen)
+7. [Dónde está cada tema de las presentaciones](#dónde-está-cada-tema-de-las-presentaciones)
 
 ---
 
@@ -53,9 +54,16 @@ Abrid http://localhost:4200.
 | `src/app/restaurante.ts` (interfaz `Restaurante`) | Tipo de los datos de un restaurante (quicktype + correcciones a mano) |
 | `src/app/restaurantes.ts` (servicio `Restaurantes`) | `todos()` y `uno(id)`, los dos devuelven un `Observable` |
 | `src/app/texto.ts` | Funciones de ayuda: normalizar textos, municipios y territorios sin repetir |
-| `src/app/restaurante-lista/` (componente `RestauranteLista`) | Página de inicio: filtros, número, tabla y paginación |
+| `src/app/restaurante-lista/` (componente `RestauranteLista`) | Página `/restaurantes`: filtros, número, tabla y paginación |
 | `src/app/restaurante-detalle/` (componente `RestauranteDetalle`) | Página de un restaurante (`detalle/:id`) |
 | `src/app/app.ts`, `app.html`, `app.routes.ts`, `app.config.ts` | Cabecera (el logo lleva al inicio), `<router-outlet />`, rutas y proveedores |
+| `src/app/inicio/`, `alojamientos/`, `no-encontrada/` | Portada, alojamientos rurales y página 404 |
+| `src/app/comentarios.ts` y `comentarios/` | Servicio (localStorage) y formulario de comentarios |
+| `src/app/filtros.ts` (servicio `FiltrosGuardados`) | Guarda los filtros en localStorage |
+| `src/app/alojamientos-rurales.ts` (servicio) | Pide los alojamientos a Open Data Euskadi |
+| `src/app/pipes/` | Pipes propios: `dato`, `estrellas` y `plural` |
+| `src/environments/` | URL de la API en desarrollo y en producción |
+| `public/_redirects` | Redirecciones de Netlify |
 | `public/restaurantes.json` | Datos para json-server |
 | `public/logo.svg` | Logo de la cabecera |
 
@@ -84,7 +92,7 @@ Bootstrap 5.3 se ha añadido mediante npm, en `angular.json`:
 `app.config.ts`:
 
 ```ts
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
@@ -95,6 +103,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(),
     // withComponentInputBinding: el parámetro :id llega al componente con input()
     provideRouter(routes, withComponentInputBinding()),
+    { provide: LOCALE_ID, useValue: 'es' }, // fechas y números en castellano
   ],
 };
 ```
@@ -131,10 +140,15 @@ json-server convierte cada propiedad del objeto raíz en un **recurso** con su r
 json-server no sabría qué rutas crear.
 
 Además, el archivo original **no tiene campo `id`**. json-server 1.x genera uno para cada
-restaurante (del tipo `XAKpiFKDos4`) para que funcione `/locations/:id`, pero se generan de
-nuevo cada vez que se reinicia. Por eso no guardamos ningún id (ni en localStorage ni en el
-código): si se reinicia json-server, los enlaces antiguos a `detalle/:id` dejan de funcionar
-y la página de detalle muestra un aviso con un enlace al inicio.
+restaurante (del tipo `XAKpiFKDos4`), pero son distintos cada vez que se reinicia. Por eso no
+guardamos ningún id en ningún sitio: ni en el JSON ni en localStorage. Los comentarios se
+guardan con `friendlyUrl` (la dirección de la ficha oficial), que no cambia y no se repite:
+
+```ts
+export function claveDe(r: Restaurante): string {
+  return r.friendlyUrl || `${r.documentName} · ${r.municipality ?? ''}`;
+}
+```
 
 ### Paso 2. Comprobar el JSON a través de la carpeta public
 
@@ -194,17 +208,20 @@ export interface Restaurante {
 `src/app/restaurantes.ts`:
 
 ```ts
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Restaurantes {
   private http = inject(HttpClient);
-  private url = 'http://localhost:3000/locations';
+  // ng serve → http://localhost:3000; ng build → environment.ts
+  private readonly url = `${environment.apiUrl}/locations`;
+
+  lista = signal<Restaurante[]>([]); // para «Anterior» y «Siguiente»
 
   todos(): Observable<Restaurante[]> {
-    return this.http.get<Restaurante[]>(this.url);
+    return this.http.get<Restaurante[]>(this.url).pipe(tap((datos) => this.lista.set(datos)));
   }
 
   uno(id: string): Observable<Restaurante> {
-    return this.http.get<Restaurante>(`${this.url}/${id}`);
+    return this.http.get<Restaurante>(`${this.url}/${encodeURIComponent(id)}`);
   }
 }
 ```
@@ -222,7 +239,7 @@ ngOnInit(): void {
     },
     error: (e) => {
       console.error(e);
-      this.error.set('No se han podido cargar los restaurantes. ¿Está arrancado json-server?');
+      this.error.set('No se han podido cargar los restaurantes. Inténtalo de nuevo.');
       this.cargando.set(false);
     },
   });
@@ -240,12 +257,14 @@ ngOnInit(): void {
 
 ```ts
 filtrados = computed(() => {
+  const nombre = normalizar(this.nombre());
   const texto = normalizar(this.texto());
   const territorio = this.territorio();
   const municipio = normalizar(this.municipio());
   // ...
   return this.restaurantes().filter(
     (r) =>
+      (!nombre || normalizar(r.documentName).includes(nombre)) &&
       (!texto || normalizar(r.municipality).includes(texto)) &&
       (!territorio || mismoTerritorio(r.territory, territorio)) &&
       (!municipio || normalizar(r.municipality) === municipio),
@@ -264,7 +283,7 @@ export function normalizar(texto: string | undefined | null): string {
 Tabla (fragmento):
 
 ```html
-<p>{{ filtrados().length }} restaurantes</p>
+<p>{{ filtrados().length | number }} {{ filtrados().length | plural: 'restaurante' : 'restaurantes' }}</p>
 <table class="table table-hover align-middle">
   <thead class="table-dark">
     <tr><th>Nombre</th><th>Municipio</th><th>Territorio</th><th></th></tr>
@@ -273,8 +292,8 @@ Tabla (fragmento):
     @for (r of filtrados() | paginate: { itemsPerPage: porPagina, currentPage: pagina() }; track r.id) {
       <tr>
         <td>{{ r.documentName }}</td>
-        <td>{{ r.municipality || '—' }}</td>
-        <td>{{ r.territory || '—' }}</td>
+        <td>{{ r.municipality | dato }}</td>
+        <td>{{ r.territory | dato }}</td>
         <td><a class="btn btn-sm btn-outline-danger" [routerLink]="['/detalle', r.id]">Detalles</a></td>
       </tr>
     }
@@ -298,9 +317,12 @@ Ruta en `app.routes.ts`:
 
 ```ts
 export const routes: Routes = [
-  { path: '', component: RestauranteLista, title: 'Restaurantes de Euskadi' },
-  { path: 'detalle/:id', component: RestauranteDetalle, title: 'Detalle del restaurante' },
-  { path: '**', redirectTo: '' },
+  { path: '', loadComponent: () => import('./inicio/inicio').then((m) => m.Inicio), title: '...' },
+  { path: 'restaurantes', loadComponent: ... },
+  { path: 'detalle/:id', loadComponent: ... },
+  { path: 'alojamientos', loadComponent: ... },
+  { path: 'inicio', redirectTo: '', pathMatch: 'full' },
+  { path: '**', loadComponent: ... }, // página 404, siempre la última
 ];
 ```
 
@@ -321,18 +343,13 @@ constructor() {
     });
   });
 }
-
-/** Si falta un dato, un guion en lugar de dejarlo vacío. */
-dato(valor: string | undefined): string {
-  return valor?.trim() ? valor.trim() : '—';
-}
 ```
 
 Se muestran nombre, descripción, municipio, dirección y teléfono (y además tipo, territorio,
 correo, capacidad, estrellas Michelin y soles Repsol). Diseño con una tarjeta de Bootstrap:
 cabecera con degradado, dos columnas (datos y mapa) y una lista de definiciones `<dl>`. Si
-falta el teléfono se escribe «Sin teléfono»; si falta otro dato, «—». El logo de la cabecera
-(`routerLink="/"`) vuelve al inicio, y hay migas de pan y un botón «Volver a la lista».
+falta el teléfono se escribe «Sin teléfono»; si falta otro dato, «—» (pipe `dato`). El logo de la cabecera
+(`routerLink="/"`) vuelve al inicio, y hay migas de pan y los botones «Atrás» (`Location.back()`), «Anterior» y «Siguiente» (`Router.navigate()`).
 
 ### Paso 7. Paginación
 
@@ -440,8 +457,9 @@ export function territoriosUnicos(valores: (string | undefined)[]): string[] {
 Resultado: `Araba/Álava`, `Bizkaia`, `Gipuzkoa`. El territorio vacío no aparece. Al elegir
 Bizkaia se cuentan también los `BIZKAIA` (con el archivo del profesor: 211 + 1 = 212).
 
-En la plantilla, cada `<option>` marca `[selected]` según el signal, para que el select
-refleje el estado (por ejemplo, al vaciar el municipio o al volver del detalle).
+En la plantilla, cada select usa `[ngModel]="territorio()"` y
+`(ngModelChange)="cambiarTerritorio($event)"` (con `FormsModule`), así que siempre refleja el
+valor del signal (por ejemplo, al vaciar el municipio o al volver del detalle).
 
 ### Paso 10. Web en una pestaña nueva
 
@@ -453,7 +471,7 @@ web = computed(() => {
 });
 
 abrirWeb() {
-  window.open(this.web(), '_blank');
+  window.open(this.web(), '_blank', 'noopener');
 }
 ```
 
@@ -474,7 +492,7 @@ coordenadas = computed(() => {
 });
 
 abrirMapa() {
-  window.open(`https://www.google.com/maps/search/?api=1&query=${this.coordenadas()}`, '_blank');
+  window.open(`https://www.google.com/maps/search/?api=1&query=${this.coordenadas()}`, '_blank', 'noopener');
 }
 ```
 
@@ -504,12 +522,14 @@ alAzar() {
 - **Restaurante al azar** (paso 12), respetando el territorio elegido.
 - **Orden por nombre**: pulsando en la cabecera «Nombre» se alterna ascendente ▲,
   descendente ▼ y sin orden.
+- **Comentarios** de cada restaurante, con formulario validado, guardados en `localStorage`.
+- **Búsqueda por nombre** con botón o Enter.
+- **Alojamientos rurales** con otra API de Open Data Euskadi y selects encadenados.
 - **Filtro por tipo** (Restaurante, Sidrería, Asador…), con un select que se genera de los datos.
 - **Filtro por estrellas Michelin** (interruptor) y estrellas ★ en la tabla y en el detalle;
   soles Repsol ☀ en el detalle.
 - **Conservar los filtros al volver del detalle**: los filtros, el orden y la página se guardan
-  en `localStorage` con un `effect` y se recuperan al crear el componente (también tras F5).
-  No se guarda ningún id.
+  en `localStorage` con un `effect` (servicio `FiltrosGuardados`) y se recuperan al crear el componente (también tras F5).
 - **Mapa integrado** en la página de detalle (iframe de Google Maps; la URL se marca como
   segura con `DomSanitizer.bypassSecurityTrustResourceUrl`).
 - **Botón «Quitar filtros»** y número «X restaurantes de Y» cuando hay filtros.
@@ -559,7 +579,7 @@ que se introdujeron `BIZKAIA`, `GIPUZKOA`, `Gipuzkoa Gipuzkoa`, un territorio va
 - Campo que puede faltar → opcional: `phone?: string`.
 
 **Servicio**
-- `@Injectable({ providedIn: 'root' })`, `inject(HttpClient)`.
+- `@Service()` (Angular 22; antes `@Injectable({ providedIn: 'root' })`), `inject(HttpClient)`.
 - Los métodos devuelven `Observable<T>`: `this.http.get<T>(url)`. No se hace nada hasta
   que alguien hace `subscribe`.
 
@@ -594,3 +614,29 @@ que se introdujeron `BIZKAIA`, `GIPUZKOA`, `Gipuzkoa Gipuzkoa`, un territorio va
 - Google Maps: `https://www.google.com/maps/search/?api=1&query=LAT,LON`.
 - Mostrar solo si hay dato: `@if (dato) { ... }`.
 - Entero al azar entre 0 y n-1: `Math.floor(Math.random() * n)`.
+
+---
+
+## Dónde está cada tema de las presentaciones
+
+| Presentación | Tema | Dónde se ve |
+| --- | --- | --- |
+| Pipes | `date` en castellano y euskera (`main.ts`, `LOCALE_ID`) | `inicio.html` |
+| Pipes | `uppercase`, `number`, `slice` | detalle, lista y alojamientos |
+| Pipes | Pipes propios, con argumentos y encadenados | `pipes/`; `{{ r.restorationType \| dato \| uppercase }}` |
+| Enrutamiento | `routerLinkActive`, `title`, `loadComponent` | `app.html`, `app.routes.ts` |
+| Enrutamiento | Redirección y página 404 | `app.routes.ts`, `no-encontrada/` |
+| Enrutamiento | `:id` con `input()`, `Router.navigate()`, `Location.back()` | `restaurante-detalle.ts` |
+| Filtros | `filter()`, `some()`, `toLowerCase()`, `includes()` | lista, `comentarios.ts`, `texto.ts` |
+| Filtros | `#busqueda` con botón y con Enter | búsqueda por nombre |
+| Filtros | `signal` + `computed()` mientras se escribe | búsqueda por municipio |
+| Filtros | `subscribe` con `next` y `error` | lista, detalle, alojamientos |
+| Filtros | `localStorage` + JSON dentro de un servicio | `comentarios.ts`, `filtros.ts` |
+| Filtros | `#f="ngForm"`, `required`, `minlength`, `email`, `resetForm()` | `comentarios/` |
+| Paginación | `Set`, `localeCompare`, normalizar textos | `texto.ts` |
+| Paginación | Selects encadenados y volver a la página 1 | lista y alojamientos |
+| Paginación | ngx-pagination, `window.open`, Maps, azar | lista y detalle |
+| Despliegue | `environments` | `src/environments/`, `restaurantes.ts` |
+| Despliegue | `_redirects` | `public/_redirects` |
+
+Los pasos para publicar la aplicación están en [DESPLIEGUE.md](DESPLIEGUE.md).

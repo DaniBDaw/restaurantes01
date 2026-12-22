@@ -1,0 +1,5 @@
+/* Angular pone estas clases según el estado de cada campo */
+.form-control.ng-invalid.ng-touched,
+.form-select.ng-invalid.ng-touched {
+  border-color: var(--bs-danger);
+}

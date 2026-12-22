@@ -1,0 +1,62 @@
+<h1 class="h3 mb-3">Alojamientos rurales</h1>
+
+@if (cargando()) {
+  <p>Cargando…</p>
+} @else if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+} @else {
+  <div class="row g-2 mb-3">
+    <div class="col-md-4">
+      <input type="search" class="form-control" placeholder="Buscar por nombre o municipio" aria-label="Buscar"
+        [ngModel]="texto()" (ngModelChange)="cambiarTexto($event)" />
+    </div>
+    <div class="col-sm-6 col-md-4">
+      <select class="form-select" aria-label="Territorio"
+        [ngModel]="territorio()" (ngModelChange)="cambiarTerritorio($event)">
+        <option value="">Todos los territorios</option>
+        @for (t of territorios(); track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-4">
+      <select class="form-select" aria-label="Municipio"
+        [ngModel]="municipio()" (ngModelChange)="cambiarMunicipio($event)">
+        <option value="">Todos los municipios</option>
+        @for (m of municipios(); track m) {
+          <option [value]="m">{{ m }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  <p>
+    {{ filtrados().length | number }}
+    {{ filtrados().length | plural: 'alojamiento' : 'alojamientos' }}
+  </p>
+
+  <div class="row g-3">
+    @for (a of filtrados() | paginate: { itemsPerPage: 12, currentPage: pagina() }; track a.signatura) {
+      <div class="col-md-6 col-lg-4">
+        <article class="card h-100">
+          <div class="card-body">
+            <h2 class="h5">{{ a.documentName }}</h2>
+            <p class="small text-body-secondary">
+              {{ a.lodgingType | dato }} · {{ a.municipality | dato }} · {{ a.capacity | dato: '?' }} plazas
+            </p>
+            <p>{{ a.documentDescription | slice: 0 : 80 }}{{ a.documentDescription.length > 80 ? '…' : '' }}</p>
+            @if (a.phone) {
+              <p class="mb-1">Tel: {{ a.phone }}</p>
+            }
+            @if (a.web) {
+              <a [href]="a.web" target="_blank" rel="noopener">Visitar web</a>
+            }
+          </div>
+        </article>
+      </div>
+    } @empty {
+      <p>Ningún alojamiento cumple los filtros.</p>
+    }
+  </div>
+  <pagination-controls class="d-block mt-3" previousLabel="Anterior" nextLabel="Siguiente"
+    [autoHide]="true" [responsive]="true" (pageChange)="pagina.set($event)" />
+}

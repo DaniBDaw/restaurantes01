@@ -1,5 +1,9 @@
 {
-  "^/locations(?:/|$|\\?)": {
-    "target": "http://127.0.0.1:3000"
+  "/api/alojamientos": {
+    "target": "https://opendata.euskadi.eus",
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api/alojamientos": "/contenidos/ds_recursos_turisticos/alojamientos_rurales_euskadi/opendata/alojamientos.json"
+    }
   }
 }

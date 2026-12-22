@@ -17,52 +17,79 @@
   <div class="card shadow-sm mb-3">
     <div class="card-body">
       <div class="row g-3 align-items-end">
-        <div class="col-12 col-md-6 col-lg-3">
+        <!-- Referencia de plantilla: busca al pulsar el botón o Enter -->
+        <div class="col-12 col-lg-6">
+          <label for="nombre" class="form-label">Buscar por nombre</label>
+          <div class="input-group">
+            <input
+              #busqueda
+              id="nombre"
+              type="search"
+              class="form-control"
+              placeholder="Por ejemplo, asador"
+              [value]="nombre()"
+              (keyup.enter)="buscarNombre(busqueda.value)"
+            />
+            <button type="button" class="btn btn-danger" (click)="buscarNombre(busqueda.value)">
+              Buscar
+            </button>
+          </div>
+        </div>
+
+        <!-- signal + computed: filtra mientras se escribe -->
+        <div class="col-12 col-lg-6">
           <label for="texto" class="form-label">Buscar municipio</label>
           <input
             id="texto"
             type="search"
             class="form-control"
             placeholder="Por ejemplo, getxo"
-            [value]="texto()"
-            (input)="cambiarTexto($any($event.target).value)"
+            [ngModel]="texto()"
+            (ngModelChange)="cambiarTexto($event)"
           />
         </div>
 
-        <div class="col-12 col-md-6 col-lg-3">
+        <div class="col-12 col-md-4">
           <label for="territorio" class="form-label">Territorio</label>
           <select
             id="territorio"
             class="form-select"
-            (change)="cambiarTerritorio($any($event.target).value)"
+            [ngModel]="territorio()"
+            (ngModelChange)="cambiarTerritorio($event)"
           >
-            <option value="" [selected]="territorio() === ''">Toda Euskadi</option>
+            <option value="">Toda Euskadi</option>
             @for (t of territorios(); track t) {
-              <option [value]="t" [selected]="territorio() === t">{{ t }}</option>
+              <option [value]="t">{{ t }}</option>
             }
           </select>
         </div>
 
-        <div class="col-12 col-md-6 col-lg-3">
+        <div class="col-12 col-md-4">
           <label for="municipio" class="form-label">Municipio</label>
           <select
             id="municipio"
             class="form-select"
-            (change)="cambiarMunicipio($any($event.target).value)"
+            [ngModel]="municipio()"
+            (ngModelChange)="cambiarMunicipio($event)"
           >
-            <option value="" [selected]="municipio() === ''">Todos los municipios</option>
+            <option value="">Todos los municipios</option>
             @for (m of municipios(); track m) {
-              <option [value]="m" [selected]="municipio() === m">{{ m }}</option>
+              <option [value]="m">{{ m }}</option>
             }
           </select>
         </div>
 
-        <div class="col-12 col-md-6 col-lg-3">
+        <div class="col-12 col-md-4">
           <label for="tipo" class="form-label">Tipo</label>
-          <select id="tipo" class="form-select" (change)="cambiarTipo($any($event.target).value)">
-            <option value="" [selected]="tipo() === ''">Todos los tipos</option>
+          <select
+            id="tipo"
+            class="form-select"
+            [ngModel]="tipo()"
+            (ngModelChange)="cambiarTipo($event)"
+          >
+            <option value="">Todos los tipos</option>
             @for (t of tipos(); track t) {
-              <option [value]="t" [selected]="tipo() === t">{{ t }}</option>
+              <option [value]="t">{{ t }}</option>
             }
           </select>
         </div>
@@ -75,8 +102,8 @@
             class="form-check-input"
             type="checkbox"
             role="switch"
-            [checked]="soloMichelin()"
-            (change)="cambiarMichelin($any($event.target).checked)"
+            [ngModel]="soloMichelin()"
+            (ngModelChange)="cambiarMichelin($event)"
           />
           <label class="form-check-label" for="michelin">Solo con estrellas Michelin</label>
         </div>
@@ -86,7 +113,11 @@
               Quitar filtros
             </button>
           }
-          <button type="button" class="btn btn-danger" (click)="alAzar()">
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="alAzar()"
+          >
             🎲 Restaurante al azar
             @if (territorio()) {
               <span class="d-none d-sm-inline">en {{ territorio() }}</span>
@@ -99,10 +130,10 @@
 
   <!-- Número de restaurantes que se ven -->
   <p class="mb-2" aria-live="polite">
-    <span class="badge text-bg-dark fs-6">{{ filtrados().length }}</span>
-    {{ filtrados().length === 1 ? 'restaurante' : 'restaurantes' }}
+    <span class="badge text-bg-dark fs-6">{{ filtrados().length | number }}</span>
+    {{ filtrados().length | plural: 'restaurante' : 'restaurantes' }}
     @if (hayFiltros()) {
-      <span class="text-body-secondary">de {{ restaurantes().length }}</span>
+      <span class="text-body-secondary">de {{ restaurantes().length | number }}</span>
     }
   </p>
 
@@ -135,23 +166,20 @@
           </tr>
         </thead>
         <tbody>
-          @for (
-            r of filtrados()
-              | paginate: { itemsPerPage: porPagina, currentPage: pagina(), totalItems: filtrados().length };
-            track trackId(r)
-          ) {
+          @for (r of filtrados() | paginate: { itemsPerPage: porPagina, currentPage: pagina() }; track r.id) {
             <tr>
               <td>
                 {{ r.documentName }}
-                @if (estrellas(r) > 0) {
-                  <span class="badge text-bg-warning ms-1" [title]="estrellas(r) + ' estrella(s) Michelin'">
-                    {{ '★'.repeat(estrellas(r)) }}
-                  </span>
+                @if (r.michelinStar | estrellas; as estrellas) {
+                  <span class="badge text-bg-warning ms-1" title="Estrellas Michelin">{{ estrellas }}</span>
+                }
+                @if (comentarios.tiene(r)) {
+                  <span class="ms-1" title="Tiene comentarios">💬</span>
                 }
               </td>
-              <td>{{ r.municipality || '—' }}</td>
-              <td class="d-none d-md-table-cell">{{ r.territory || '—' }}</td>
-              <td class="d-none d-lg-table-cell">{{ r.restorationType || '—' }}</td>
+              <td>{{ r.municipality | dato }}</td>
+              <td class="d-none d-md-table-cell">{{ r.territory | dato }}</td>
+              <td class="d-none d-lg-table-cell">{{ r.restorationType | dato }}</td>
               <td class="text-end">
                 <a class="btn btn-sm btn-outline-danger" [routerLink]="['/detalle', r.id]">Detalles</a>
               </td>

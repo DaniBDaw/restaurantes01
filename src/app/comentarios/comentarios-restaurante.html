@@ -1,0 +1,71 @@
+<section class="card shadow-sm border-0 mt-4">
+  <div class="card-body p-4">
+    <h2 class="h5">
+      {{ comentarios().length }} {{ comentarios().length | plural: 'comentario' : 'comentarios' }}
+    </h2>
+
+    @for (c of comentarios(); track c) {
+      <article class="border-bottom py-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <strong>{{ c.nombre }}</strong>
+          <span class="text-warning-emphasis" [attr.aria-label]="c.puntuacion + ' de 5'">
+            {{ c.puntuacion | estrellas }}
+          </span>
+          <span class="small text-body-secondary">{{ c.fecha | date: 'd MMM y, HH:mm' }}</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" (click)="borrar(c)">
+            Borrar
+          </button>
+        </div>
+        <p class="mb-0 mt-1 text-break">{{ c.texto }}</p>
+      </article>
+    } @empty {
+      <p class="text-body-secondary">Todavía no hay comentarios. Escribe el primero.</p>
+    }
+
+    <form #f="ngForm" (ngSubmit)="guardar(f)" class="row g-3 mt-1">
+      <div class="col-md-4">
+        <label for="nombre" class="form-label">Nombre</label>
+        <input id="nombre" name="nombre" class="form-control" required minlength="2"
+          [(ngModel)]="nuevo.nombre" #nombre="ngModel" />
+        @if (nombre.invalid && nombre.touched) {
+          <div class="small text-danger">Escribe al menos 2 letras.</div>
+        }
+      </div>
+
+      <div class="col-md-5">
+        <label for="email" class="form-label">Correo</label>
+        <input id="email" name="email" type="email" class="form-control" required email
+          [(ngModel)]="nuevo.email" #email="ngModel" />
+        @if (email.invalid && email.touched) {
+          <div class="small text-danger">Escribe un correo válido.</div>
+        } @else {
+          <div class="form-text">No se guarda ni se muestra.</div>
+        }
+      </div>
+
+      <div class="col-md-3">
+        <label for="puntuacion" class="form-label">Puntuación</label>
+        <select id="puntuacion" name="puntuacion" class="form-select" required
+          [(ngModel)]="nuevo.puntuacion">
+          <option value="">Elige…</option>
+          @for (n of [5, 4, 3, 2, 1]; track n) {
+            <option [value]="n">{{ n | estrellas }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-12">
+        <label for="comentario" class="form-label">Comentario</label>
+        <textarea id="comentario" name="texto" rows="3" class="form-control" required minlength="5"
+          [(ngModel)]="nuevo.texto" #texto="ngModel"></textarea>
+        @if (texto.invalid && texto.touched) {
+          <div class="small text-danger">Escribe al menos 5 letras.</div>
+        }
+      </div>
+
+      <div class="col-12">
+        <button type="submit" class="btn btn-danger" [disabled]="f.invalid">Guardar comentario</button>
+      </div>
+    </form>
+  </div>
+</section>

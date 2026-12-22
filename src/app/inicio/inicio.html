@@ -1,0 +1,20 @@
+<section class="text-center mb-4">
+  <h1>Turismo en Euskadi</h1>
+  <p class="lead">Descubre dónde comer y dónde dormir con los datos de Open Data Euskadi.</p>
+  <p class="text-body-secondary">
+    {{ hoy | date: 'fullDate' }} · <span lang="eu">{{ hoy | date: 'longDate' : '' : 'eu' }}</span>
+  </p>
+  <a class="btn btn-danger me-2" routerLink="/restaurantes">Ver restaurantes</a>
+  <a class="btn btn-outline-success" routerLink="/alojamientos">Ver alojamientos rurales</a>
+</section>
+
+<section class="card">
+  <div class="card-body">
+    <h2 class="h4">Autores</h2>
+    <ul class="mb-0">
+      @for (autor of autores; track autor) {
+        <li>{{ autor }}</li>
+      }
+    </ul>
+  </div>
+</section>

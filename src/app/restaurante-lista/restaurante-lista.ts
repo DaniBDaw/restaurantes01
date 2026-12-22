@@ -1,32 +1,36 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgxPaginationModule } from 'ngx-pagination';
+import { Comentarios } from '../comentarios';
+import { Filtros, FiltrosGuardados } from '../filtros';
+import { DatoPipe } from '../pipes/dato-pipe';
+import { EstrellasPipe } from '../pipes/estrellas-pipe';
+import { PluralPipe } from '../pipes/plural-pipe';
 import { Restaurante } from '../restaurante';
 import { Restaurantes } from '../restaurantes';
 import { mismoTerritorio, normalizar, territoriosUnicos, unicosOrdenados } from '../texto';
 
-/** Filtros que se conservan al volver del detalle (aportación personal). */
-interface Filtros {
-  texto: string;
-  territorio: string;
-  municipio: string;
-  tipo: string;
-  soloMichelin: boolean;
-  orden: 'ninguno' | 'asc' | 'desc';
-  pagina: number;
-}
-
-const CLAVE_FILTROS = 'restaurantes01.filtros';
-
 @Component({
   selector: 'app-restaurante-lista',
-  imports: [RouterLink, NgxPaginationModule],
+  imports: [
+    RouterLink,
+    FormsModule,
+    NgxPaginationModule,
+    DecimalPipe,
+    DatoPipe,
+    EstrellasPipe,
+    PluralPipe,
+  ],
   templateUrl: './restaurante-lista.html',
   styleUrl: './restaurante-lista.css',
 })
 export class RestauranteLista implements OnInit {
   private servicio = inject(Restaurantes);
   private router = inject(Router);
+  private filtrosGuardados = inject(FiltrosGuardados);
+  comentarios = inject(Comentarios);
 
   // Datos y estado
   restaurantes = signal<Restaurante[]>([]);
@@ -34,12 +38,13 @@ export class RestauranteLista implements OnInit {
   error = signal('');
 
   // Filtros
+  nombre = signal(''); // se busca al pulsar el botón
   texto = signal('');
   territorio = signal('');
   municipio = signal('');
   tipo = signal('');
   soloMichelin = signal(false);
-  orden = signal<'ninguno' | 'asc' | 'desc'>('ninguno');
+  orden = signal<Filtros['orden']>('ninguno');
 
   // Paginación
   pagina = signal(1);
@@ -68,6 +73,7 @@ export class RestauranteLista implements OnInit {
 
   /** Restaurantes que cumplen todos los filtros (y ordenados, si se pide). */
   filtrados = computed(() => {
+    const nombre = normalizar(this.nombre());
     const texto = normalizar(this.texto());
     const territorio = this.territorio();
     const municipio = normalizar(this.municipio());
@@ -76,11 +82,12 @@ export class RestauranteLista implements OnInit {
 
     const lista = this.restaurantes().filter(
       (r) =>
+        (!nombre || normalizar(r.documentName).includes(nombre)) &&
         (!texto || normalizar(r.municipality).includes(texto)) &&
         (!territorio || mismoTerritorio(r.territory, territorio)) &&
         (!municipio || normalizar(r.municipality) === municipio) &&
         (!tipo || normalizar(r.restorationType) === tipo) &&
-        (!soloMichelin || this.estrellas(r) > 0),
+        (!soloMichelin || Number(r.michelinStar) > 0),
     );
 
     const orden = this.orden();
@@ -93,14 +100,20 @@ export class RestauranteLista implements OnInit {
 
   hayFiltros = computed(
     () =>
-      !!this.texto() || !!this.territorio() || !!this.municipio() || !!this.tipo() || this.soloMichelin(),
+      !!this.nombre() ||
+      !!this.texto() ||
+      !!this.territorio() ||
+      !!this.municipio() ||
+      !!this.tipo() ||
+      this.soloMichelin(),
   );
 
   constructor() {
     this.recuperarFiltros();
-    // Guardar los filtros en localStorage cada vez que cambian
+    // Guardar los filtros cada vez que cambian (el servicio los pone en localStorage)
     effect(() => {
-      const filtros: Filtros = {
+      this.filtrosGuardados.guardar({
+        nombre: this.nombre(),
         texto: this.texto(),
         territorio: this.territorio(),
         municipio: this.municipio(),
@@ -108,12 +121,7 @@ export class RestauranteLista implements OnInit {
         soloMichelin: this.soloMichelin(),
         orden: this.orden(),
         pagina: this.pagina(),
-      };
-      try {
-        localStorage.setItem(CLAVE_FILTROS, JSON.stringify(filtros));
-      } catch {
-        /* localStorage no disponible: no pasa nada */
-      }
+      });
     });
   }
 
@@ -135,6 +143,11 @@ export class RestauranteLista implements OnInit {
   }
 
   // ---- Cambios de filtros: siempre se vuelve a la página 1 ----
+
+  buscarNombre(valor: string) {
+    this.nombre.set(valor);
+    this.pagina.set(1);
+  }
 
   cambiarTexto(valor: string) {
     this.texto.set(valor);
@@ -169,6 +182,7 @@ export class RestauranteLista implements OnInit {
   }
 
   limpiarFiltros() {
+    this.nombre.set('');
     this.texto.set('');
     this.territorio.set('');
     this.municipio.set('');
@@ -188,27 +202,15 @@ export class RestauranteLista implements OnInit {
     this.router.navigate(['/detalle', lista[indice].id]);
   }
 
-  estrellas(r: Restaurante): number {
-    return Number(r.michelinStar) || 0;
-  }
-
-  /** Clave para el @for: el id es único. */
-  trackId = (r: Restaurante) => r.id;
-
   private recuperarFiltros() {
-    try {
-      const guardado = localStorage.getItem(CLAVE_FILTROS);
-      if (!guardado) return;
-      const f: Partial<Filtros> = JSON.parse(guardado);
-      this.texto.set(f.texto ?? '');
-      this.territorio.set(f.territorio ?? '');
-      this.municipio.set(f.municipio ?? '');
-      this.tipo.set(f.tipo ?? '');
-      this.soloMichelin.set(!!f.soloMichelin);
-      this.orden.set(f.orden ?? 'ninguno');
-      this.pagina.set(f.pagina ?? 1);
-    } catch {
-      /* datos guardados no válidos: se ignoran */
-    }
+    const f = this.filtrosGuardados.cargar();
+    this.nombre.set(f.nombre ?? '');
+    this.texto.set(f.texto ?? '');
+    this.territorio.set(f.territorio ?? '');
+    this.municipio.set(f.municipio ?? '');
+    this.tipo.set(f.tipo ?? '');
+    this.soloMichelin.set(!!f.soloMichelin);
+    this.orden.set(f.orden ?? 'ninguno');
+    this.pagina.set(f.pagina ?? 1);
   }
 }

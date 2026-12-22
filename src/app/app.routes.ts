@@ -1,9 +1,35 @@
 import { Routes } from '@angular/router';
-import { RestauranteDetalle } from './restaurante-detalle/restaurante-detalle';
-import { RestauranteLista } from './restaurante-lista/restaurante-lista';
 
+// loadComponent: cada página se descarga solo cuando se visita (carga diferida)
 export const routes: Routes = [
-  { path: '', component: RestauranteLista, title: 'Restaurantes de Euskadi' },
-  { path: 'detalle/:id', component: RestauranteDetalle, title: 'Detalle del restaurante' },
-  { path: '**', redirectTo: '' },
+  {
+    path: '',
+    loadComponent: () => import('./inicio/inicio').then((m) => m.Inicio),
+    title: 'Inicio · Turismo en Euskadi',
+  },
+  {
+    path: 'restaurantes',
+    loadComponent: () =>
+      import('./restaurante-lista/restaurante-lista').then((m) => m.RestauranteLista),
+    title: 'Restaurantes de Euskadi',
+  },
+  {
+    path: 'detalle/:id',
+    loadComponent: () =>
+      import('./restaurante-detalle/restaurante-detalle').then((m) => m.RestauranteDetalle),
+    title: 'Detalle del restaurante',
+  },
+  {
+    path: 'alojamientos',
+    loadComponent: () => import('./alojamientos/alojamientos').then((m) => m.Alojamientos),
+    title: 'Alojamientos rurales de Euskadi',
+  },
+  // Redirección: /inicio lleva a la página principal
+  { path: 'inicio', redirectTo: '', pathMatch: 'full' },
+  // Cualquier otra dirección: página 404. Siempre la última, porque el orden importa
+  {
+    path: '**',
+    loadComponent: () => import('./no-encontrada/no-encontrada').then((m) => m.NoEncontrada),
+    title: 'Página no encontrada',
+  },
 ];

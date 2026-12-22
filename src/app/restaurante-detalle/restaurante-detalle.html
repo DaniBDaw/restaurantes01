@@ -1,6 +1,6 @@
 <nav aria-label="breadcrumb" class="mb-3">
   <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a routerLink="/">Restaurantes</a></li>
+    <li class="breadcrumb-item"><a routerLink="/restaurantes">Restaurantes</a></li>
     <li class="breadcrumb-item active" aria-current="page">
       {{ restaurante()?.documentName ?? 'Detalle' }}
     </li>
@@ -15,41 +15,37 @@
 } @else if (error()) {
   <div class="alert alert-warning">
     {{ error() }}
-    <a routerLink="/" class="alert-link ms-1">Volver al inicio</a>
+    <a routerLink="/restaurantes" class="alert-link ms-1">Volver a la lista</a>
   </div>
 } @else if (restaurante(); as r) {
   <div class="card shadow-sm border-0 overflow-hidden">
     <div class="cabecera p-4 text-white">
       <div class="d-flex flex-wrap gap-2 mb-2">
-        <span class="badge text-bg-light">{{ dato(r.restorationType) }}</span>
-        @if (estrellas() > 0) {
-          <span class="badge text-bg-warning">
-            {{ '★'.repeat(estrellas()) }} Michelin
-          </span>
+        <span class="badge text-bg-light">{{ r.restorationType | dato | uppercase }}</span>
+        @if (r.michelinStar | estrellas; as estrellas) {
+          <span class="badge text-bg-warning">{{ estrellas }} Michelin</span>
         }
-        @if (solesRepsol() > 0) {
-          <span class="badge text-bg-warning">
-            {{ '☀'.repeat(solesRepsol()) }} Repsol
-          </span>
+        @if (r.repsolSun | estrellas: '☀'; as soles) {
+          <span class="badge text-bg-warning">{{ soles }} Repsol</span>
         }
       </div>
       <h1 class="h2 mb-1">{{ r.documentName }}</h1>
-      <p class="mb-0 opacity-75">{{ dato(r.municipality) }} · {{ dato(r.territory) }}</p>
+      <p class="mb-0 opacity-75">{{ r.municipality | dato }} · {{ r.territory | dato }}</p>
     </div>
 
     <div class="card-body p-4">
       <div class="row g-4">
         <div class="col-12 col-lg-7">
           <h2 class="h5">Descripción</h2>
-          <p>{{ dato(r.documentDescription) }}</p>
+          <p>{{ r.documentDescription | dato }}</p>
 
           <dl class="row mb-4">
             <dt class="col-sm-4">Municipio</dt>
-            <dd class="col-sm-8">{{ dato(r.municipality) }}</dd>
+            <dd class="col-sm-8">{{ r.municipality | dato }}</dd>
 
             <dt class="col-sm-4">Dirección</dt>
             <dd class="col-sm-8">
-              {{ dato(r.address) }}
+              {{ r.address | dato }}
               @if (r.postalCode?.trim()) {
                 <span class="text-body-secondary">({{ r.postalCode }})</span>
               }
@@ -60,7 +56,7 @@
               @if (r.phone?.trim()) {
                 <a [href]="'tel:' + r.phone!.replaceAll(' ', '')">{{ r.phone }}</a>
               } @else {
-                Sin teléfono
+                {{ r.phone | dato: 'Sin teléfono' }}
               }
             </dd>
 
@@ -88,7 +84,7 @@
                 📍 Ver en Google Maps
               </button>
             }
-            <a routerLink="/" class="btn btn-outline-secondary">Volver a la lista</a>
+            <button type="button" class="btn btn-outline-secondary" (click)="volver()">Atrás</button>
           </div>
         </div>
 
@@ -111,4 +107,18 @@
       </div>
     </div>
   </div>
+
+  <!-- Anterior y siguiente: Router.navigate() desde el código -->
+  <nav class="d-flex justify-content-between gap-2 mt-3" aria-label="Otros restaurantes">
+    @if (anterior(); as a) {
+      <button type="button" class="btn btn-outline-danger" (click)="irA(a)">← {{ a.documentName }}</button>
+    }
+    @if (siguiente(); as s) {
+      <button type="button" class="btn btn-outline-danger ms-auto" (click)="irA(s)">
+        {{ s.documentName }} →
+      </button>
+    }
+  </nav>
+
+  <app-comentarios-restaurante [restaurante]="r" />
 }
